@@ -1,0 +1,1269 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1">
+<title>Family Finance</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<link href="https://fonts.googleapis.com/css2?family=Unbounded:wght@400;700;800&family=Manrope:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+/* Світла тема з тінями */
+:root {
+    --bg: #f4f7fa;        /* Фон додатка */
+    --s1: #ffffff;        /* Фон карток */
+    --s2: #f8fafc;        /* Фон інпутів */
+    --s3: #edf2f7;        /* Hover */
+    --bd: #e2e8f0;        /* Світлі рамки */
+    --tx: #1a202c;        /* Темний текст */
+    --mu: #718096;        /* Приглушений текст */
+    --ac: #2ea043;        /* Зелений */
+    --bl: #3182ce;        /* Синій */
+    --rd: #e53e3e;        /* Червоний */
+    --gd: #d69e2e;        /* Золотий */
+    --pr: #805ad5;        /* Фіолетовий */
+    --r: 16px;            /* Радіус */
+    --shadow: 0 4px 10px rgba(0, 0, 0, 0.05), 0 2px 4px rgba(0, 0, 0, 0.03);
+}
+
+*{box-sizing:border-box;margin:0;padding:0;}
+body{background:var(--bg);color:var(--tx);font-family:'Manrope',sans-serif;min-height:100vh;-webkit-text-size-adjust:100%;padding-bottom:100px;}
+
+/* Інпути та селекти */
+input,select,textarea{font-family:'Manrope',sans-serif;background:var(--s2);color:var(--tx);border:1px solid var(--bd);border-radius:8px;padding:8px 12px;outline:none;}
+input:focus,select:focus{border-color:var(--bl);box-shadow:0 0 0 3px rgba(49,130,206,0.1);}
+
+/* Верхня панель (тільки лого) */
+.top-header{display:flex;align-items:center;background:var(--s1);border-bottom:1px solid var(--bd);padding:10px 16px;position:sticky;top:0;z-index:100;}
+.logo{display:flex;align-items:center;gap:10px;margin-right:auto;}
+.logo-las{font-family:'Unbounded',sans-serif;font-size:18px;font-weight:800;letter-spacing:-1.5px;line-height:1;color:var(--tx);}
+.logo-sub{font-size:9px;color:var(--mu);font-weight:700;letter-spacing:1px;text-transform:uppercase;margin-top:2px;}
+.logo-t{font-size:13px;font-weight:700;white-space:nowrap;padding-left:12px;border-left:1px solid var(--bd);}
+.logo-t.ok{color:var(--ac);}
+.logo-t.err{color:var(--rd);}
+
+/* Нижня навігація - Floating Capsule */
+.nav-pill {
+    position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%);
+    background: var(--s1); border: 1px solid var(--bd); padding: 8px 12px;
+    border-radius: 50px; display: flex; gap: 6px; box-shadow: 0 10px 25px rgba(0,0,0,0.1);
+    z-index: 1000; width: max-content; max-width: 95vw; overflow-x: auto;
+}
+.nav-item {
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    width: 56px; height: 56px; border-radius: 20px; cursor: pointer;
+    color: var(--mu); transition: all 0.2s; font-size: 10px; font-weight: 700;
+}
+.nav-item.active { background: var(--bl); color: #fff; box-shadow: 0 4px 10px rgba(49, 130, 206, 0.3); }
+.nav-item svg { width: 22px; height: 22px; margin-bottom: 3px; stroke-width: 2.2; }
+
+/* Основна сітка карток */
+.main{padding:20px 14px;max-width:1400px;margin:0 auto;}
+.page{display:none;}
+.page.on{display:block;}
+
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:14px;margin-bottom:14px;}
+.card{background:var(--s1);border:1px solid var(--bd);border-radius:var(--r);padding:16px;position:relative;overflow:hidden;box-shadow:var(--shadow);}
+.card::before{content:'';position:absolute;top:0;left:0;width:4px;height:100%;background:var(--bd);}
+.card.g::before{background:var(--ac);}
+.card.b::before{background:var(--bl);}
+.card.o::before{background:var(--gd);}
+.card.r::before{background:var(--rd);}
+.card.p::before{background:var(--pr);}
+
+.ci{position:absolute;right:16px;top:16px;font-size:24px;opacity:0.8;}
+.cl{font-size:12px;color:var(--mu);font-weight:700;margin-bottom:6px;}
+.cv{font-size:22px;font-weight:800;font-family:'Unbounded',sans-serif;letter-spacing:-1px;}
+.cv.g{color:var(--ac);} .cv.b{color:var(--bl);} .cv.o{color:var(--gd);} .cv.r{color:var(--rd);} .cv.p{color:var(--pr);}
+.cs{font-size:11px;color:var(--mu);margin-top:6px;font-weight:500;}
+
+.g2{display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:16px;margin-bottom:16px;}
+.sec{background:var(--s1);border:1px solid var(--bd);border-radius:var(--r);overflow:hidden;box-shadow:var(--shadow);}
+.sh{display:flex;align-items:center;justify-content:space-between;padding:16px;border-bottom:1px solid var(--bd);background:var(--s2);flex-wrap:wrap;gap:8px;}
+.st{font-size:15px;font-weight:800;color:var(--tx);display:flex;align-items:center;gap:8px;}
+.sb{padding:16px;}
+
+.btn{background:var(--s3);color:var(--tx);border:1px solid var(--bd);padding:8px 16px;font-size:13px;font-weight:700;border-radius:8px;cursor:pointer;display:inline-flex;align-items:center;gap:6px;transition:all 0.2s;}
+.btn:hover:not(:disabled){background:var(--bd);border-color:var(--mu);}
+.btn:disabled{opacity:0.5;cursor:not-allowed;}
+.btn.bp{background:var(--ac);color:#fff;border:none;box-shadow:0 4px 6px rgba(46,160,67,0.2);}
+.btn.bp:hover:not(:disabled){background:#2c943e;}
+.btn.bs{background:var(--s2);color:var(--tx);}
+.btn.bd{background:transparent;color:var(--rd);border:1px solid rgba(229,62,62,0.2);}
+.btn.bd:hover:not(:disabled){background:rgba(229,62,62,0.1);border-color:var(--rd);}
+.btn.bsm{padding:6px 10px;font-size:11px;}
+
+.mnav{display:flex;align-items:center;gap:10px;margin-left:auto;}
+.mnav button{background:var(--s1);border:1px solid var(--bd);color:var(--tx);width:30px;height:30px;border-radius:6px;cursor:pointer;font-weight:800;}
+.mnav span{font-size:14px;font-weight:800;min-width:100px;text-align:center;}
+
+.tw{width:100%;overflow-x:auto;-webkit-overflow-scrolling:touch;}
+table{width:100%;border-collapse:collapse;font-size:13px;text-align:left;}
+th{background:var(--s2);color:var(--mu);font-weight:700;padding:12px 16px;border-bottom:1px solid var(--bd);font-size:11px;text-transform:uppercase;letter-spacing:0.5px;}
+td{padding:12px 16px;border-bottom:1px solid var(--bd);color:var(--tx);white-space:nowrap;}
+tr:hover td{background:var(--s3);}
+tr.tr td{background:var(--s2);font-weight:800;}
+tfoot tr td{background:var(--s2);font-weight:800;border-top:2px solid var(--bd);}
+
+.badge{display:inline-flex;padding:4px 8px;font-size:11px;font-weight:800;border-radius:6px;}
+.badge.br{background:rgba(229,62,62,0.1);color:var(--rd);}
+.badge.bg{background:rgba(46,160,67,0.1);color:var(--ac);}
+.badge.bo{background:rgba(214,158,46,0.1);color:var(--gd);}
+.badge.bb{background:rgba(49,130,206,0.1);color:var(--bl);}
+.badge.bp{background:rgba(128,90,213,0.1);color:var(--pr);}
+
+.fi{width:100%;height:38px;font-size:14px;}
+.fr{display:flex;gap:12px;padding:16px;background:var(--s1);flex-wrap:wrap;align-items:center;border-radius:var(--r);}
+.fg{display:flex;flex-direction:column;gap:6px;flex:1;min-width:160px;}
+.fl{font-size:12px;color:var(--mu);font-weight:700;}
+
+.empty{padding:40px;text-align:center;color:var(--mu);font-size:14px;font-weight:500;}
+.ldr{display:flex;align-items:center;justify-content:center;gap:10px;padding:30px;color:var(--mu);font-size:14px;font-weight:600;}
+.spin{width:20px;height:20px;border:3px solid var(--bd);border-top-color:var(--bl);border-radius:50%;animation:sp 0.8s linear infinite;}
+@keyframes sp{to{transform:rotate(360deg);}}
+
+.cw{position:relative;width:100%;height:250px;}
+.pb{width:100%;height:8px;background:var(--s3);border-radius:4px;overflow:hidden;}
+.pf{height:100%;border-radius:4px;transition:width 0.3s;}
+
+.split{display:flex;justify-content:space-between;align-items:center;width:100%;}
+.wg{display:flex;gap:8px;margin-bottom:16px;width:100%;flex-wrap:wrap;}
+.wd{flex:1;min-width:45px;background:var(--s2);border:1px solid var(--bd);border-radius:12px;padding:10px 4px;text-align:center;cursor:pointer;transition:all 0.2s;}
+.wd:hover{border-color:var(--bl);}
+.wd.today{background:rgba(49,130,206,0.05);border-color:var(--bl);}
+.wd.sel{background:var(--bl);border-color:var(--bl);color:#fff;}
+.wd.sel .wdn,.wd.sel .wdd,.wd.sel .wdf{color:#fff !important;}
+.wdn{font-size:11px;color:var(--mu);text-transform:uppercase;font-weight:800;}
+.wdd{font-size:18px;font-weight:800;font-family:'Unbounded',sans-serif;margin:4px 0;}
+.wdf{font-size:10px;color:var(--gd);font-weight:700;}
+
+.alog{display:flex;flex-direction:column;gap:8px;}
+.alr{display:flex;justify-content:space-between;font-size:13px;padding:6px 0;border-bottom:1px solid var(--bd);}
+
+.ptabs{display:flex;gap:4px;background:var(--s2);padding:4px;border-radius:8px;border:1px solid var(--bd);}
+.ptab{background:transparent;border:none;color:var(--mu);padding:6px 12px;font-size:12px;font-weight:800;border-radius:6px;cursor:pointer;transition:all 0.2s;}
+.ptab.on{background:var(--s1);color:var(--tx);box-shadow:0 2px 5px rgba(0,0,0,0.05);}
+
+.ov{position:fixed;top:0;left:0;width:100%;height:100%;background:rgba(26,32,44,0.6);backdrop-filter:blur(5px);z-index:2000;display:none;align-items:center;justify-content:center;padding:16px;}
+.ov.on{display:flex;}
+.modal{background:var(--s1);border:1px solid var(--bd);border-radius:var(--r);width:100%;max-width:500px;overflow:hidden;box-shadow:0 20px 40px rgba(0,0,0,0.2);}
+.mh{display:flex;align-items:center;justify-content:space-between;padding:16px;background:var(--s2);border-bottom:1px solid var(--bd);}
+.mt2{font-size:16px;font-weight:800;}
+.mc{background:transparent;border:none;color:var(--mu);font-size:24px;cursor:pointer;}
+.mb{padding:20px;display:flex;flex-direction:column;gap:16px;}
+.mf{padding:16px;background:var(--s2);border-top:1px solid var(--bd);display:flex;justify-content:flex-end;gap:10px;}
+
+.toast{position:fixed;bottom:100px;right:20px;background:var(--s1);border:1px solid var(--ac);color:var(--tx);padding:12px 20px;border-radius:8px;font-size:14px;font-weight:700;box-shadow:0 10px 25px rgba(0,0,0,0.15);z-index:3000;transform:translateY(150px);opacity:0;transition:all 0.3s ease;display:flex;align-items:center;gap:10px;}
+.toast.on{transform:translateY(0);opacity:1;}
+.toast.fail{border-color:var(--rd);}
+
+.ib{background:rgba(214,158,46,0.1);border:1px solid rgba(214,158,46,0.3);padding:10px 14px;border-radius:8px;font-size:13px;}
+.mt14{margin-top:16px;}
+
+
+/* FAMILY FINANCE: selectable visual systems */
+body{transition:background .25s ease,color .25s ease;}
+.top-header{transition:background .25s ease,border-color .25s ease;}
+body[data-theme="dark"]{
+ --bg:#101722;--s1:#182332;--s2:#202d3d;--s3:#2a394b;--bd:#344458;
+ --tx:#edf3fa;--mu:#9aabc0;--ac:#43d39e;--bl:#55a8ff;--rd:#ff7185;--gd:#f2c66d;--pr:#b49aff;
+ --shadow:0 8px 24px rgba(0,0,0,.22);
+}
+body[data-style="clean-modern"]{--ac:#1687e8;--bl:#2878d0;--gd:#e6a23c;--r:14px;}
+body[data-style="data-analytics"]{--ac:#7655dc;--bl:#4388f5;--gd:#d69b2e;--r:10px;}
+body[data-style="wealth-overview"]{--ac:#b88724;--bl:#4c8c9c;--gd:#d6a63c;--r:18px;}
+body[data-style="mountain-light"]{--bg:#eef2f5;--s1:rgba(255,255,255,.94);--s2:rgba(246,248,251,.94);--s3:#e8edf2;--bd:#d8e0e9;--ac:#2e9b70;--bl:#3988bd;--gd:#d4a64d;--r:18px;--shadow:0 8px 24px rgba(36,58,78,.09);}
+body[data-style="mountain-dark"]{--bg:#101927;--s1:rgba(24,35,50,.96);--s2:rgba(31,45,63,.96);--s3:#2b3b50;--bd:#3a4b61;--tx:#f1f5fa;--mu:#a5b4c6;--ac:#55d6a4;--bl:#67b7f2;--gd:#e7bd68;--r:18px;--shadow:0 10px 28px rgba(0,0,0,.28);}
+body[data-style="glass-dynamic"]{--bg:#171a2a;--s1:rgba(35,39,60,.84);--s2:rgba(49,53,78,.82);--s3:rgba(69,73,101,.75);--bd:rgba(171,178,216,.24);--tx:#f4f2ff;--mu:#b6b4ca;--ac:#55d6a4;--bl:#9a8cff;--gd:#f0c36b;--r:20px;--shadow:0 12px 32px rgba(0,0,0,.24);}
+body[data-style="glass-dynamic"] .card,body[data-style="glass-dynamic"] .sec,body[data-style="glass-dynamic"] .top-header,body[data-style="glass-dynamic"] .nav-pill{backdrop-filter:blur(16px);}
+body[data-style="wealth-overview"] .cv{letter-spacing:-.7px;}
+
+/* Theme remains independently selectable for every visual style */
+body[data-theme="light"][data-style="mountain-dark"],body[data-theme="light"][data-style="glass-dynamic"]{--bg:#f1f4f8;--s1:rgba(255,255,255,.96);--s2:rgba(247,249,252,.96);--s3:#e9eef5;--bd:#d9e1eb;--tx:#202a38;--mu:#718096;--shadow:0 8px 24px rgba(36,58,78,.10);}
+body[data-theme="dark"][data-style="mountain-light"],body[data-theme="dark"][data-style="clean-modern"],body[data-theme="dark"][data-style="data-analytics"],body[data-theme="dark"][data-style="wealth-overview"]{--bg:#101722;--s1:#182332;--s2:#202d3d;--s3:#2a394b;--bd:#344458;--tx:#edf3fa;--mu:#9aabc0;--shadow:0 8px 24px rgba(0,0,0,.22);}
+body[data-style="data-analytics"] .card,body[data-style="data-analytics"] .sec{border-radius:10px;}
+body[data-style="mountain-light"] .card,body[data-style="mountain-dark"] .card{backdrop-filter:blur(10px);}
+.appearance-btn{margin-left:8px;}
+.appearance-overlay{position:fixed;inset:0;background:rgba(8,15,25,.62);backdrop-filter:blur(5px);z-index:2500;display:none;align-items:center;justify-content:center;padding:16px;}
+.appearance-overlay.on{display:flex;}
+.appearance-panel{width:min(760px,100%);max-height:90vh;overflow:auto;background:var(--s1);color:var(--tx);border:1px solid var(--bd);border-radius:20px;box-shadow:0 24px 70px rgba(0,0,0,.3);}
+.appearance-head{display:flex;align-items:center;justify-content:space-between;padding:18px 20px;border-bottom:1px solid var(--bd);}
+.appearance-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;padding:18px;}
+.style-option{border:2px solid var(--bd);border-radius:14px;padding:10px;background:var(--s2);color:var(--tx);cursor:pointer;text-align:left;min-width:0;}
+.style-option.active{border-color:var(--bl);box-shadow:0 0 0 2px color-mix(in srgb,var(--bl) 18%,transparent);}
+.style-swatch{height:76px;border-radius:9px;margin-bottom:9px;display:flex;align-items:flex-end;padding:8px;gap:5px;overflow:hidden;}
+.style-swatch i{display:block;height:38px;flex:1;border-radius:6px 6px 2px 2px;opacity:.9;}
+.style-option strong{display:block;font-size:12px;line-height:1.35;}
+.style-option small{display:block;color:var(--mu);font-size:10px;margin-top:4px;line-height:1.35;}
+.appearance-controls{padding:0 18px 18px;display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;}
+.theme-switch{display:flex;gap:6px;background:var(--s2);border:1px solid var(--bd);padding:4px;border-radius:10px;}
+.theme-switch button{border:0;border-radius:7px;padding:8px 13px;background:transparent;color:var(--tx);font-weight:700;cursor:pointer;}
+.theme-switch button.active{background:var(--bl);color:#fff;}
+@media(max-width:640px){.appearance-grid{grid-template-columns:repeat(2,minmax(0,1fr));padding:12px;gap:9px}.appearance-controls{padding:0 12px 14px}.appearance-head{padding:14px}.appearance-btn{font-size:11px;padding:7px 9px}.logo-las{font-size:15px}.logo-t{font-size:12px}}
+
+@media(max-width:768px){
+  .main{padding:12px;}
+  .cards{grid-template-columns:1fr;gap:12px;}
+  .g2{grid-template-columns:1fr;gap:12px;}
+  .fr{padding:12px;gap:12px;}
+  .fg{min-width:100%;}
+  .wd{min-width:calc(25% - 6px);}
+}
+
+
+/* ===== Family Finance visual systems v2: layouts, not just palettes ===== */
+#appShell{--layout-gap:16px}
+#appShell .top-header{min-height:64px}
+#appShell .main{transition:max-width .25s,padding .25s}
+#appShell .card,#appShell .sec,#appShell .nav-pill{transition:all .22s ease}
+.style-option{position:relative;transition:border-color .18s,transform .18s,box-shadow .18s}
+.style-option:hover{transform:translateY(-2px)}
+.style-option.active:after{content:'✓';position:absolute;right:9px;top:8px;width:22px;height:22px;border-radius:50%;display:grid;place-items:center;background:var(--bl);color:white;font-weight:900;font-size:13px}
+
+/* Clean Modern: airy, calm, simple */
+body[data-style="clean-modern"] #appShell .main{max-width:1320px;padding:24px 22px}
+body[data-style="clean-modern"] #appShell .card{border-radius:16px;box-shadow:0 5px 18px rgba(28,52,80,.055);padding:20px}
+body[data-style="clean-modern"] #appShell .sec{border-radius:16px;box-shadow:0 5px 18px rgba(28,52,80,.045)}
+body[data-style="clean-modern"] #appShell .sh{background:transparent}
+body[data-style="clean-modern"] #appShell .nav-pill{border-radius:18px;padding:7px;background:var(--s1)}
+body[data-style="clean-modern"] #appShell .nav-item{border-radius:13px}
+
+/* Data Analytics: compact dashboard, strong data hierarchy */
+body[data-style="data-analytics"] #appShell .main{max-width:1600px;padding:16px}
+body[data-style="data-analytics"] #appShell .cards{grid-template-columns:repeat(5,minmax(0,1fr));gap:9px}
+body[data-style="data-analytics"] #appShell .card{border-radius:9px;padding:13px;border-top:3px solid var(--bl);box-shadow:none}
+body[data-style="data-analytics"] #appShell .card:before{display:none}
+body[data-style="data-analytics"] #appShell .cv{font-size:19px}
+body[data-style="data-analytics"] #appShell .sec{border-radius:9px;box-shadow:none}
+body[data-style="data-analytics"] #appShell .sh{background:var(--s2);padding:12px 14px}
+body[data-style="data-analytics"] #appShell .nav-pill{border-radius:12px;padding:5px;gap:2px}
+body[data-style="data-analytics"] #appShell .nav-item{border-radius:8px;height:50px}
+
+/* Wealth Overview: capital-first, warm premium look */
+body[data-style="wealth-overview"] #appShell .main{max-width:1450px;padding:22px}
+body[data-style="wealth-overview"] #appShell .cards{grid-template-columns:repeat(5,minmax(0,1fr));gap:12px}
+body[data-style="wealth-overview"] #appShell .card{border-radius:20px;padding:22px 18px;background:linear-gradient(145deg,var(--s1),color-mix(in srgb,var(--gd) 7%,var(--s1)));border-color:color-mix(in srgb,var(--gd) 30%,var(--bd));}
+body[data-style="wealth-overview"] #appShell .card:before{width:3px;background:var(--gd)}
+body[data-style="wealth-overview"] #appShell .cv{font-size:23px}
+body[data-style="wealth-overview"] #appShell .sec{border-radius:20px}
+body[data-style="wealth-overview"] #appShell .sh{background:color-mix(in srgb,var(--gd) 8%,var(--s2))}
+body[data-style="wealth-overview"] #appShell .nav-pill{border-radius:16px;border-color:color-mix(in srgb,var(--gd) 30%,var(--bd))}
+body[data-style="wealth-overview"] #appShell .nav-item.active{background:var(--gd);color:#fff}
+
+/* Mountain Light: soft alpine daylight, layered landscape atmosphere */
+body[data-style="mountain-light"]{background-image:linear-gradient(160deg,rgba(255,255,255,.45),transparent 38%),linear-gradient(180deg,#dce8ed 0%,var(--bg) 330px);background-attachment:fixed}
+body[data-style="mountain-light"] #appShell .top-header{background:color-mix(in srgb,var(--s1) 86%,transparent);backdrop-filter:blur(14px)}
+body[data-style="mountain-light"] #appShell .main{max-width:1460px;padding:24px}
+body[data-style="mountain-light"] #appShell .card{border-radius:22px;background:linear-gradient(145deg,var(--s1),color-mix(in srgb,#b9d5dc 18%,var(--s1)));box-shadow:0 12px 30px rgba(50,75,90,.10)}
+body[data-style="mountain-light"] #appShell .sec{border-radius:22px;background:color-mix(in srgb,var(--s1) 94%,transparent);box-shadow:0 12px 30px rgba(50,75,90,.08)}
+body[data-style="mountain-light"] #appShell .sh{background:linear-gradient(90deg,color-mix(in srgb,#d9e8e9 48%,var(--s2)),var(--s2))}
+body[data-style="mountain-light"] #appShell .nav-pill{background:color-mix(in srgb,var(--s1) 84%,transparent);backdrop-filter:blur(14px);border-radius:22px}
+
+/* Mountain Dark: deep blue evening with warm amber accents */
+body[data-style="mountain-dark"]{background-image:radial-gradient(ellipse at 85% 0%,rgba(197,143,83,.18),transparent 34%),linear-gradient(180deg,#182b40 0%,var(--bg) 440px);background-attachment:fixed}
+body[data-style="mountain-dark"] #appShell .top-header{background:rgba(18,31,47,.88);backdrop-filter:blur(14px);border-color:rgba(225,190,143,.18)}
+body[data-style="mountain-dark"] #appShell .card{border-radius:20px;background:linear-gradient(145deg,var(--s1),color-mix(in srgb,#b88752 9%,var(--s1)));border-color:rgba(224,184,130,.22);box-shadow:0 14px 32px rgba(0,0,0,.22)}
+body[data-style="mountain-dark"] #appShell .card:before{width:3px;background:var(--gd)}
+body[data-style="mountain-dark"] #appShell .sec{border-radius:20px;border-color:rgba(224,184,130,.2);box-shadow:0 14px 32px rgba(0,0,0,.2)}
+body[data-style="mountain-dark"] #appShell .sh{background:linear-gradient(90deg,rgba(190,139,82,.12),var(--s2))}
+body[data-style="mountain-dark"] #appShell .nav-pill{background:rgba(20,34,51,.9);backdrop-filter:blur(16px);border-color:rgba(224,184,130,.22)}
+body[data-style="mountain-dark"] #appShell .nav-item.active{background:var(--gd);color:#182333}
+
+/* Glass Dynamic: luminous glass panels, vivid gradient accents */
+body[data-style="glass-dynamic"]{background-image:radial-gradient(ellipse at 8% 8%,rgba(126,103,220,.22),transparent 34%),radial-gradient(ellipse at 92% 12%,rgba(72,207,178,.16),transparent 30%),linear-gradient(135deg,var(--bg),color-mix(in srgb,var(--bl) 9%,var(--bg)));background-attachment:fixed}
+body[data-style="glass-dynamic"] #appShell .top-header{background:color-mix(in srgb,var(--s1) 76%,transparent);backdrop-filter:blur(20px);border-color:var(--bd)}
+body[data-style="glass-dynamic"] #appShell .card{border-radius:22px;background:linear-gradient(135deg,color-mix(in srgb,var(--s1) 88%,transparent),color-mix(in srgb,var(--bl) 8%,var(--s1)));backdrop-filter:blur(18px);box-shadow:0 16px 38px rgba(25,20,60,.12)}
+body[data-style="glass-dynamic"] #appShell .card:before{width:4px;background:linear-gradient(180deg,var(--bl),var(--ac),var(--gd))}
+body[data-style="glass-dynamic"] #appShell .sec{border-radius:22px;background:color-mix(in srgb,var(--s1) 82%,transparent);backdrop-filter:blur(18px);box-shadow:0 16px 38px rgba(25,20,60,.10)}
+body[data-style="glass-dynamic"] #appShell .sh{background:color-mix(in srgb,var(--bl) 8%,var(--s2))}
+body[data-style="glass-dynamic"] #appShell .nav-pill{background:color-mix(in srgb,var(--s1) 76%,transparent);backdrop-filter:blur(20px);border-radius:22px}
+
+@media(max-width:900px){
+ body[data-style="data-analytics"] #appShell .cards,body[data-style="wealth-overview"] #appShell .cards{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media(max-width:640px){
+ #appShell .main{padding:12px!important}
+ body[data-style="data-analytics"] #appShell .cards,body[data-style="wealth-overview"] #appShell .cards{grid-template-columns:repeat(2,minmax(0,1fr))}
+ #appShell .card{padding:14px}
+ #appShell .nav-pill{bottom:10px;max-width:calc(100vw - 16px);gap:1px;padding:5px}
+ #appShell .nav-item{width:48px;height:50px}
+}
+
+</style>
+</head>
+<body>
+<div id="authGate" style="min-height:100vh;display:flex;align-items:center;justify-content:center;padding:20px;background:var(--bg);">
+  <div class="sec" style="width:100%;max-width:420px;padding:24px;">
+    <div style="font-family:Unbounded,sans-serif;font-size:24px;font-weight:800;margin-bottom:6px;">Family Finance</div>
+    <p style="color:var(--mu);font-size:13px;margin-bottom:20px;">Увійдіть до сімейного фінансового кабінету</p>
+    <form id="loginForm" style="display:flex;flex-direction:column;gap:12px;">
+      <div class="fg"><label class="fl" for="loginEmail">Email</label><input id="loginEmail" class="fi" type="email" autocomplete="username" required></div>
+      <div class="fg"><label class="fl" for="loginPassword">Пароль</label><input id="loginPassword" class="fi" type="password" autocomplete="current-password" required></div>
+      <button class="btn bp" id="loginBtn" type="submit" style="justify-content:center;">Увійти</button>
+      <button class="btn bs" id="resetBtn" type="button" style="justify-content:center;">Надіслати посилання для зміни пароля</button>
+      <div id="authMessage" role="status" style="font-size:13px;color:var(--rd);"></div>
+    </form>
+  </div>
+</div>
+
+<div id="appShell" style="display:none;">
+<nav class="top-header">
+  <div class="logo">
+    <div><div class="logo-las">LAS</div><div class="logo-sub">Budget</div></div>
+    <div><div class="logo-t ok" id="appTitle">Family Finance</div></div>
+  </div>
+  <div style="display:flex;align-items:center;gap:8px;margin-left:14px;"><span id="userEmail" style="font-size:11px;color:var(--mu);"></span><button class="btn bs bsm appearance-btn" onclick="openAppearance()" title="Налаштувати вигляд">🎨 Вигляд</button><button class="btn bs bsm" onclick="signOut()">Вийти</button></div>
+</nav>
+
+<div class="main">
+
+<div id="pg-dash" class="page on">
+  <div class="cards" id="dCards"><div class="ldr"><div class="spin"></div> Завантаження...</div></div>
+  <div class="g2">
+    <div class="sec">
+      <div class="sh">
+        <div class="st">💳 Витрати по категоріях</div>
+        <div class="mnav"><button onclick="dMo(-1)">‹</button><span id="dMLbl"></span><button onclick="dMo(1)">›</button></div>
+      </div>
+      <div class="sb" id="dCats"><div class="ldr"><div class="spin"></div></div></div>
+    </div>
+    <div class="sec">
+      <div class="sh"><div class="st">📈 Баланс по місяцях</div></div>
+      <div class="sb"><div class="cw"><canvas id="cBal"></canvas></div></div>
+    </div>
+  </div>
+  <div class="sec">
+    <div class="sh"><div class="st">🕐 Останні записи</div><button class="btn bs bsm" onclick="go('journal')">Всі ➔</button></div>
+    <div class="tw" id="dRecent"><div class="ldr"><div class="spin"></div></div></div>
+  </div>
+</div>
+
+<div id="pg-journal" class="page">
+  <div class="sec">
+    <div class="sh"><div class="st">📓 Журнал доходів та витрат</div><button class="btn bp" onclick="openM()">+ Додати запис</button></div>
+    <div class="sb" style="border-bottom:1px solid var(--bd);background:var(--s2);">
+      <div class="fr">
+        <div class="fg"><label class="fl">Дата</label><input type="date" id="qDate" class="fi"></div>
+        <div class="fg"><label class="fl">Тип</label>
+          <select id="qType" class="fi" onchange="qCats()">
+            <option value="expense">Витрата</option>
+            <option value="income">Дохід</option>
+            <option value="inc_credit">Дохід: Взято кредит</option>
+            <option value="exp_credit">Витрата: Погашення кредиту</option>
+            <option value="invest">Інвестиції / Накопичення</option>
+          </select>
+        </div>
+        <div class="fg"><label class="fl">Категорія</label><select id="qCat" class="fi"></select></div>
+        <div class="fg"><label class="fl">Сума ₴</label><input type="number" id="qAmt" class="fi" placeholder="0" min="0"></div>
+        <div class="fg"><label class="fl">Коментар</label><input type="text" id="qNote" class="fi" placeholder="необов'язково"></div>
+        <div class="fg" style="justify-content:flex-end;padding-top:16px;"><button class="btn bp" onclick="qadd()">Зберегти ↵</button></div>
+      </div>
+    </div>
+    <div style="padding:12px 16px;border-bottom:1px solid var(--bd);display:flex;gap:10px;flex-wrap:wrap;align-items:center;">
+      <select class="fi" style="width:auto;" id="fCat" onchange="loadTx()"><option value="">Всі категорії</option></select>
+      <select class="fi" style="width:auto;" id="fType" onchange="loadTx()">
+        <option value="">Всі типи</option>
+        <option value="expense">Витрата</option>
+        <option value="income">Дохід</option>
+        <option value="inc_credit">Взято кредит</option>
+        <option value="exp_credit">Погашення кредиту</option>
+        <option value="invest">Інвестиції</option>
+      </select>
+      <input type="month" id="fMonth" class="fi" style="width:auto;" onchange="loadTx()">
+      <button class="btn bs bsm" onclick="clrF()">Скинути</button>
+      <span id="txTot" style="margin-left:auto;font-weight:800;color:var(--bl);font-size:13px;"></span>
+    </div>
+    <div class="tw" id="txTbl"><div class="ldr"><div class="spin"></div></div></div>
+  </div>
+</div>
+
+<div id="pg-budget" class="page">
+  <div class="sec">
+    <div class="sh">
+      <div class="st">📅 Бюджет план / факт</div>
+      <div class="mnav"><button onclick="bNav(-1)">‹</button><span id="bLbl"></span><button onclick="bNav(1)">›</button></div>
+    </div>
+    <div class="tw" id="bTbl"><div class="ldr"><div class="spin"></div></div></div>
+  </div>
+</div>
+
+<div id="pg-week" class="page">
+  <div class="sec">
+    <div class="sh">
+      <div class="st">📆 Тижневий план та огляд</div>
+      <div class="mnav"><button onclick="wNav(-1)">‹</button><span id="wLbl"></span><button onclick="wNav(1)">›</button></div>
+    </div>
+    <div class="sb"><div class="wg" id="wGrid"></div></div>
+    <div class="sb" style="border-top:1px solid var(--bd);">
+      <div class="split" style="margin-bottom:16px;">
+        <button class="btn bs bsm" onclick="togWP()">📋 Деталі по категоріях</button>
+        <button class="btn bp bsm" onclick="openM()">+ Додати запис</button>
+      </div>
+      <div id="wPlan" style="display:none;margin-bottom:16px;background:var(--s2);border-radius:8px;padding:16px;font-size:13px;line-height:1.6;"></div>
+      <div id="wList" class="tw"></div>
+    </div>
+  </div>
+</div>
+
+<div id="pg-assets" class="page">
+  <div class="cards" id="aCards"></div>
+  <div style="margin-bottom:16px;display:flex;gap:10px;align-items:center;flex-wrap:wrap;">
+    <span style="font-size:13px;color:var(--mu);font-weight:600;">Фільтр журналу активів:</span>
+    <input type="month" id="aFM" class="fi" style="width:auto;" onchange="loadAssets()">
+    <button class="btn bs bsm" onclick="document.getElementById('aFM').value='';loadAssets()">Всі записи</button>
+  </div>
+  <div class="g2">
+    <div class="sec"><div class="sh"><div class="st">💵 Валютні Активи (USD/EUR)</div></div><div id="aUSD"></div></div>
+    <div class="sec"><div class="sh"><div class="st">📄 ОВДП Портфель</div></div><div id="aOVDP"></div></div>
+  </div>
+  <div class="g2">
+    <div class="sec"><div class="sh"><div class="st">🏛 Депозити та Кредити</div></div><div id="aDep"></div></div>
+    <div class="sec"><div class="sh"><div class="st">📊 Структура чистих активів</div></div><div class="sb"><div class="cw" style="height:220px;"><canvas id="cAst"></canvas></div></div></div>
+  </div>
+</div>
+
+<div id="pg-analytics" class="page">
+  <div class="sec">
+    <div class="sh">
+      <div class="st">📈 Аналітика фінансів</div>
+      <div class="ptabs" id="anTabs">
+        <button class="ptab on" onclick="setPer(1,this)">1М</button>
+        <button class="ptab" onclick="setPer(3,this)">3М</button>
+        <button class="ptab" onclick="setPer(6,this)">6М</button>
+        <button class="ptab" onclick="setPer(12,this)">Рік</button>
+        <button class="ptab" onclick="setPer(0,this)">Весь</button>
+      </div>
+    </div>
+    <div class="sb"><div class="cards" id="anCards" style="margin-bottom:0;"></div></div>
+  </div>
+  <div class="sec mt14"><div class="sh"><div class="st">🏦 Поточний стан Капіталу та Кредитів</div></div><div class="sb" id="anAst"></div></div>
+  <div class="g2 mt14">
+    <div class="sec"><div class="sh"><div class="st">⚖️ Доходи vs Витрати</div></div><div class="sb"><div class="cw"><canvas id="cIE"></canvas></div></div></div>
+    <div class="sec"><div class="sh"><div class="st">🥧 Структура витрат</div></div><div class="sb"><div class="cw"><canvas id="cPie"></canvas></div></div></div>
+  </div>
+  <div class="sec mt14"><div class="sh"><div class="st">🏆 Топ категорій витрат</div></div><div class="sb" id="anTop"></div></div>
+</div>
+
+</div>
+
+<nav class="nav-pill">
+    <div class="nav-item active" data-page="dash" onclick="go('dash')">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="9"/><rect x="14" y="3" width="7" height="5"/><rect x="14" y="12" width="7" height="9"/><rect x="3" y="16" width="7" height="5"/></svg>
+        <span>Даш</span>
+    </div>
+    <div class="nav-item" data-page="journal" onclick="go('journal')">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/><polyline points="10 9 9 9 8 9"/></svg>
+        <span>Жур</span>
+    </div>
+    <div class="nav-item" data-page="budget" onclick="go('budget')">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+        <span>Бюд</span>
+    </div>
+    <div class="nav-item" data-page="week" onclick="go('week')">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+        <span>Тиж</span>
+    </div>
+    <div class="nav-item" data-page="assets" onclick="go('assets')">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="M20 12V8H6a2 2 0 0 1-2-2c0-1.1.9-2 2-2h12v4"/><path d="M4 6v12c0 1.1.9 2 2 2h14v-4"/><rect x="16" y="12" width="6" height="6" rx="1"/></svg>
+        <span>Акт</span>
+    </div>
+    <div class="nav-item" data-page="analytics" onclick="go('analytics')">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>
+        <span>Ана</span>
+    </div>
+</nav>
+
+<div class="ov" id="modal">
+  <div class="modal">
+    <div class="mh"><div class="mt2">➕ Новий запис</div><button class="mc" onclick="closeM()">×</button></div>
+    <div class="mb">
+      <div class="fg"><label class="fl">Дата</label><input type="date" id="mDate" class="fi"></div>
+      <div class="fg"><label class="fl">Тип</label>
+        <select id="mType" class="fi" onchange="mCats()">
+          <option value="expense">Витрата</option>
+          <option value="income">Дохід</option>
+          <option value="inc_credit">Дохід: Взято кредит</option>
+          <option value="exp_credit">Витрата: Погашення кредиту</option>
+          <option value="invest">Інвестиції / Накопичення</option>
+        </select>
+      </div>
+      <div class="fg"><label class="fl">Категорія</label><select id="mCat" class="fi" onchange="mInfo()"></select></div>
+      <div class="fg"><label class="fl">Сума ₴</label><input type="number" id="mAmt" class="fi" placeholder="0" min="0"></div>
+      <div class="fg"><label class="fl">Коментар</label><input type="text" id="mNote" class="fi" placeholder="необов'язково"></div>
+      <div id="mIB" class="ib" style="display:none;"></div>
+    </div>
+    <div class="mf"><button class="btn bs" onclick="closeM()">Скасувати</button><button class="btn bp" onclick="saveTx()">Зберегти ✓</button></div>
+  </div>
+</div>
+<div class="appearance-overlay" id="appearanceModal" onclick="if(event.target===this)closeAppearance()">
+  <section class="appearance-panel" role="dialog" aria-modal="true" aria-labelledby="appearanceTitle">
+    <div class="appearance-head"><div><div class="mt2" id="appearanceTitle">🎨 Оформлення Family Finance</div><div style="font-size:12px;color:var(--mu);margin-top:4px;">Обери стиль і тему — дані залишаються спільними</div></div><button class="mc" onclick="closeAppearance()" aria-label="Закрити">×</button></div>
+    <div class="appearance-grid" id="styleOptions">
+      <button class="style-option" data-style-choice="clean-modern" onclick="setAppearanceStyle('clean-modern')"><span class="style-swatch" style="background:linear-gradient(135deg,#eaf4ff,#fff);"><i style="background:#2788e8"></i><i style="background:#6bcba2;height:52px"></i><i style="background:#cbdcf0;height:30px"></i></span><strong>1. Clean Modern</strong><small>Чистий мінімалізм і простота</small></button>
+      <button class="style-option" data-style-choice="data-analytics" onclick="setAppearanceStyle('data-analytics')"><span class="style-swatch" style="background:linear-gradient(135deg,#f0eaff,#fff);"><i style="background:#7655dc;height:48px"></i><i style="background:#a58ce9;height:58px"></i><i style="background:#c8b8f4;height:34px"></i></span><strong>2. Data Analytics</strong><small>Акцент на графіках і KPI</small></button>
+      <button class="style-option" data-style-choice="wealth-overview" onclick="setAppearanceStyle('wealth-overview')"><span class="style-swatch" style="background:linear-gradient(135deg,#f8efd9,#fff);"><i style="background:#bd8a27;height:38px"></i><i style="background:#d8b45e;height:55px"></i><i style="background:#8eaa9d;height:45px"></i></span><strong>3. Wealth Overview</strong><small>Капітал, активи та зобов'язання</small></button>
+      <button class="style-option" data-style-choice="mountain-light" onclick="setAppearanceStyle('mountain-light')"><span class="style-swatch" style="background:linear-gradient(160deg,#e4edf4 0%,#f8e4bd 55%,#879b9d 56%,#536b72 100%);"><i style="background:#fff"></i><i style="background:#d8e8ed;height:50px"></i><i style="background:#b9d2d7;height:34px"></i></span><strong>4. Mountain Light</strong><small>Гори та світла атмосфера</small></button>
+      <button class="style-option" data-style-choice="mountain-dark" onclick="setAppearanceStyle('mountain-dark')"><span class="style-swatch" style="background:linear-gradient(160deg,#182943 0%,#bd8751 54%,#293e4a 55%,#101a28 100%);"><i style="background:#263b51"></i><i style="background:#e0b76c;height:52px"></i><i style="background:#4d6b75;height:34px"></i></span><strong>5. Mountain Dark</strong><small>Гори, вечірнє світло, темна гама</small></button>
+      <button class="style-option" data-style-choice="glass-dynamic" onclick="setAppearanceStyle('glass-dynamic')"><span class="style-swatch" style="background:linear-gradient(135deg,#252744,#6e5c94 55%,#d18d71);"><i style="background:#9a8cff"></i><i style="background:#62d5b2;height:52px"></i><i style="background:#e6b96e;height:38px"></i></span><strong>6. Glass Dynamic</strong><small>Скляні картки та виразні акценти</small></button>
+    </div>
+    <div class="appearance-controls"><div><div style="font-size:12px;font-weight:800;margin-bottom:7px;">Тема</div><div class="theme-switch"><button id="themeLight" onclick="setAppearanceTheme('light')">☀ Світла</button><button id="themeDark" onclick="setAppearanceTheme('dark')">☾ Темна</button></div></div><div style="font-size:11px;color:var(--mu);max-width:280px;">Налаштування вигляду збережуться в цьому браузері. Галерею фонів додамо наступним етапом.</div></div>
+  </section>
+</div>
+<div class="toast" id="toast"></div>
+</div><!-- appShell -->
+
+<script>
+// CONFIG: public client key only; never place service_role keys in browser code.
+const SB='https://upasvibdylvliugxojrd.supabase.co';
+const KEY='sb_publishable_LrFfcptXajUmIDDK_xt6og_4G59cTEX';
+const sbClient = window.supabase.createClient(SB, KEY);
+let accessToken = null;
+let currentUser = null;
+let householdId = null;
+
+
+const CE=[
+  {id:'food',n:'🛒 Їжа'},{id:'communal',n:'🏠 Комунальні'},{id:'road',n:'🚗 Дорога'},
+  {id:'dima',n:'👦 Діма'},{id:'mobile',n:'📱 Мобільний'},{id:'internet',n:'🌐 Інтернет+ТБ'},
+  {id:'cat',n:'🐈 Кіт'},{id:'amway',n:'✨ Amway'},{id:'tanya',n:'👩 Таня'},
+  {id:'holidays',n:'🎉 Свята/Подорожі'},{id:'health',n:'💊 Здоров\'я'},{id:'clothes',n:'👕 Одяг'},{id:'other',n:'📦 Інші'}
+];
+const CI=[
+  {id:'inc_main',n:'💰 Основний дохід'},{id:'inc_extra',n:'💵 Додатковий дохід'},
+  {id:'inc_usd',n:'💵 Долар (продаж)'},{id:'inc_eur',n:'💶 Євро (продаж)'},
+  {id:'inc_ovdp',n:'📄 ОВДП (погашення)'},{id:'inc_dep',n:'🏛 Депозит (повернення)'}
+];
+const CV=[{id:'ast_usd',n:'💵 Долар'},{id:'ast_eur',n:'💶 Євро'},{id:'ast_ovdp',n:'📄 ОВДП'},{id:'ast_dep',n:'🏛 Депозит'}];
+const CCR=[{id:'ast_credit',n:'💳 Кредитна лінія / Борг'}];
+
+const INV_MAP={ast_usd:'usd',ast_eur:'eur',ast_ovdp:'ovdp',ast_dep:'deposit'};
+const INC_MAP={inc_usd:'usd',inc_eur:'eur',inc_ovdp:'ovdp',inc_dep:'deposit'};
+const AN={usd:'💵 Долар',eur:'💶 Євро',ovdp:'📄 ОВДП',deposit:'🏛 Депозит'};
+const MUA=['Січень','Лютий','Березень','Квітень','Травень','Червень','Липень','Серпень','Вересень','Жовтень','Листопад','Грудень'];
+const DUA=['Пн','Вт','Ср','Чт','Пт','Сб','Нд'];
+
+// STATE 
+let dY=new Date().getFullYear(),dM=new Date().getMonth();
+let bY=new Date().getFullYear(),bM=new Date().getMonth();
+let wOff=0,wDay=null,anPer=1,wpOpen=false;
+let chBal,chIE,chPie,chAst;
+
+let globalBudgetCache = [];
+
+// Appearance preferences (local to this browser for now; later can be synced per family member).
+const APPEARANCE_KEY='familyFinanceAppearanceV1';
+const STYLE_NAMES=['clean-modern','data-analytics','wealth-overview','mountain-light','mountain-dark','glass-dynamic'];
+function getAppearance(){try{return JSON.parse(localStorage.getItem(APPEARANCE_KEY)||'{}')}catch(e){return {}}}
+function applyAppearance(){
+  const pref=getAppearance();
+  const style=STYLE_NAMES.includes(pref.style)?pref.style:'clean-modern';
+  const theme=pref.theme==='dark'?'dark':'light';
+  document.body.dataset.style=style;document.body.dataset.theme=theme;
+  document.querySelectorAll('[data-style-choice]').forEach(el=>el.classList.toggle('active',el.dataset.styleChoice===style));
+  document.getElementById('themeLight')?.classList.toggle('active',theme==='light');
+  document.getElementById('themeDark')?.classList.toggle('active',theme==='dark');
+}
+function saveAppearance(next){const old=getAppearance();localStorage.setItem(APPEARANCE_KEY,JSON.stringify({...old,...next}));applyAppearance();}
+function setAppearanceStyle(style){if(!STYLE_NAMES.includes(style))return;saveAppearance({style});document.body.dataset.style=style;}
+function setAppearanceTheme(theme){if(!['light','dark'].includes(theme))return;saveAppearance({theme});document.body.dataset.theme=theme;}
+function openAppearance(){applyAppearance();document.getElementById('appearanceModal').classList.add('on');}
+function closeAppearance(){document.getElementById('appearanceModal').classList.remove('on');}
+
+
+// API: every family-owned table request is scoped to the active household.
+async function api(path,o={}){
+  if(!accessToken || !householdId) throw new Error('Спочатку увійдіть до сімейного кабінету.');
+  sync(false);
+  try{
+    const table = path.split('?')[0];
+    if(['transactions','budget','bank_accounts'].includes(table) && (o.method || 'GET') !== 'POST') {
+      const sep = path.includes('?') ? '&' : '?';
+      path += sep + 'household_id=eq.' + encodeURIComponent(householdId);
+    }
+    const headers = {
+      apikey:KEY,
+      'Authorization':'Bearer '+accessToken,
+      'Content-Type':'application/json',
+      Prefer:o.prefer||'return=representation',
+      ...(o.headers||{})
+    };
+    const r=await fetch(SB+'/rest/v1/'+path,{...o,headers});
+    if(!r.ok){const e=await r.text();throw new Error(e);}
+    sync(true);
+    const ct=r.headers.get('content-type')||'';
+    return ct.includes('json')?r.json():[];
+  }catch(e) { sync(false); throw e; }
+}
+async function getTx(f={}){
+  let q='transactions?order=date.desc,created_at.desc&limit=2000';
+  if(f.cat)q+=`&category_id=eq.${encodeURIComponent(f.cat)}`;
+  if(f.type)q+=`&type=eq.${f.type}`;
+  if(f.month){const[y,m]=f.month.split('-');const last=new Date(+y,+m,0).getDate();q+=`&date=gte.${y}-${m}-01&date=lte.${y}-${m}-${last}`;}
+  if(f.from)q+=`&date=gte.${f.from}`;
+  if(f.to)q+=`&date=lte.${f.to}`;
+  return api(q);
+}
+const allTx=()=>api('transactions?order=date.asc&limit=5000');
+const addTx=d=>api('transactions',{method:'POST',body:JSON.stringify({...d,household_id:householdId})});
+const delTx=id=>api(`transactions?id=eq.${id}`,{method:'DELETE',prefer:''});
+const getBud=(y,m)=>api(`budget?year=eq.${y}&month=eq.${m}`);
+const upsertBud=d=>api('budget',{method:'POST',body:JSON.stringify({...d,household_id:householdId}),headers:{Prefer:'resolution=merge-duplicates,return=representation'}});
+
+async function getAstCalculated(){
+  const txs = await allTx();
+  let balances = {usd: 0, eur: 0, ovdp: 0, deposit: 0, credit: 0};
+  txs.forEach(t => {
+    const ic = INV_MAP[t.category_id]; const ac = INC_MAP[t.category_id];
+    if (t.type === 'invest' && ic) balances[ic] += nu(t.amount);
+    if (t.type === 'income' && ac) balances[ac] -= nu(t.amount);
+    
+    if (t.type === 'inc_credit') balances.credit += nu(t.amount);
+    if (t.type === 'exp_credit') balances.credit -= nu(t.amount);
+  });
+  return balances;
+}
+
+async function calcCurrentGlobalBalance() {
+  const txs = await allTx();
+  const inc = txs.filter(t => t.type === 'income' || t.type === 'inc_credit').reduce((s, t) => s + nu(t.amount), 0);
+  const exp = txs.filter(t => t.type === 'expense' || t.type === 'exp_credit' || t.type === 'invest').reduce((s, t) => s + nu(t.amount), 0);
+  return inc - exp;
+}
+
+// NAVIGATION 
+function go(name){
+  // Ховаємо всі сторінки
+  document.querySelectorAll('.page').forEach(p=>p.classList.remove('on'));
+  // Деактивуємо всі кнопки в нижньому меню
+  document.querySelectorAll('.nav-item').forEach(t=>t.classList.remove('active'));
+  
+  // Показуємо потрібну сторінку
+  const pg = document.getElementById('pg-'+name);
+  if(pg) pg.classList.add('on');
+  
+  // Активуємо потрібну кнопку
+  const btn = document.querySelector(`.nav-item[data-page="${name}"]`);
+  if(btn) btn.classList.add('active');
+
+  // Викликаємо функцію завантаження даних
+  ({dash:loadDash,journal:initJournal,budget:()=>{updBLbl();loadBud();},week:()=>{updWLbl();loadWeek();},assets:loadAssets,analytics:loadAnalytics})[name]?.();
+}
+function sync(ok){const el=document.getElementById('appTitle');if(el)el.className='logo-t '+(ok?'ok':'err');}
+
+// DASHBOARD 
+async function loadDash(){updDLbl();await Promise.all([loadDCards(),loadDCats(),loadDRecent(),loadBalChart()]);}
+function updDLbl(){document.getElementById('dMLbl').textContent=MUA[dM]+' '+dY;}
+function dMo(d){const nm=dM+d;if(nm<0){dM=11;dY--;}else if(nm>11){dM=0;dY++;}else dM=nm;updDLbl();loadDash();}
+
+async function loadDCards(){
+  const el=document.getElementById('dCards');
+  try{
+    const mo=ym(dY,dM);
+    const[bud,txm,allTransactions,astBal]=await Promise.all([getBud(dY,dM+1),getTx({month:mo}),allTx(),getAstCalculated()]);
+    
+    const iF=txm.filter(t=>t.type==='income'||t.type==='inc_credit').reduce((s,t)=>s+nu(t.amount),0);
+    const iP=np(bud,'inc_plan');
+    const eF=txm.filter(t=>t.type==='expense'||t.type==='exp_credit').reduce((s,t)=>s+nu(t.amount),0);
+    const eP=bud.filter(b=>b.category_id!=='inc_plan' && !CV.some(x=>x.id===b.category_id) && !CCR.some(x=>x.id===b.category_id)).reduce((s,b)=>s+nu(b.plan),0);
+    const globalIncome = allTransactions.filter(t=>t.type==='income'||t.type==='inc_credit').reduce((s,t)=>s+nu(t.amount),0);
+    const globalExpense = allTransactions.filter(t=>t.type==='expense'||t.type==='exp_credit'||t.type==='invest').reduce((s,t)=>s+nu(t.amount),0);
+    const globalBalance = globalIncome - globalExpense;
+    const totAst = (astBal.usd + astBal.eur + astBal.ovdp + astBal.deposit) - astBal.credit;
+    
+    el.innerHTML=`
+      <div class="card g"><div class="ci">📥</div><div class="cl">Дохід ${MUA[dM]}</div><div class="cv g">${f(iF)}</div><div class="cs">${iP?'план: '+f(iP):''}</div></div>
+      <div class="card ${eF>eP&&eP?'r':'b'}"><div class="ci">📤</div><div class="cl">Витрати ${MUA[dM]}</div><div class="cv ${eF>eP&&eP?'r':'b'}">${f(eF)}</div><div class="cs">${eP?'план: '+f(eP):''}</div></div>
+      <div class="card o"><div class="ci">💎</div><div class="cl">Чисті Активи</div><div class="cv o">${f(totAst)}</div><div class="cs">мінус кредит</div></div>
+      <div class="card b"><div class="ci">💳</div><div class="cl">Поточний баланс</div><div class="cv b">${f(globalBalance)}</div><div class="cs">кумулятивно</div></div>
+      <div class="card p"><div class="ci">🚨</div><div class="cl">Загальний Кредит</div><div class="cv p">${f(astBal.credit)}</div><div class="cs">поточний борг</div></div>`;
+  }catch(e){el.innerHTML=`<div class="card"><div class="cl" style="color:var(--rd)">Помилка: ${e.message}</div></div>`;}
+}
+
+async function loadDCats(){
+  const el=document.getElementById('dCats');el.innerHTML=ldr();
+  try{
+    const mo=ym(dY,dM);
+    const[bud,txm]=await Promise.all([getBud(dY,dM+1),getTx({month:mo})]);
+    let html='';
+    const mergedCats = [...CE, ...CCR];
+    for(const c of mergedCats){
+      const p=np(bud,c.id);
+      const fa=txm.filter(t=>t.category_id===c.id&&(t.type==='expense'||t.type==='exp_credit')).reduce((s,t)=>s+Math.abs(nu(t.amount)),0);
+      if(!p&&!fa)continue;
+      const pct=p?Math.min((fa/p)*100,100):0;const ov=p&&fa>p;
+      html+=`<div style="margin-bottom:12px;"><div class="split"><span style="font-size:13px;font-weight:600;">${c.n}</span><span style="font-size:13px;font-weight:800;color:${ov?'var(--rd)':'var(--tx)'};">${f(fa)}${p?' <span style="color:var(--mu);font-weight:500;">/ '+f(p)+'</span>':''}</span></div>${p?`<div class="pb mt8"><div class="pf" style="width:${pct}%;background:${ov?'var(--rd)':'var(--bl)'}"></div></div>`:''}</div>`;
+    }
+    el.innerHTML=html||'<div class="empty">📭 Немає даних за цей місяць</div>';
+  }catch(e){el.innerHTML=`<div class="empty" style="color:var(--rd)">${e.message}</div>`;}
+}
+
+async function loadDRecent(){
+  const el=document.getElementById('dRecent');
+  try{
+    const txs=await getTx({});
+    if(!txs.length){el.innerHTML='<div class="empty">📭 Записів немає</div>';return;}
+    el.innerHTML=txHtml(txs.slice(0,8),false);
+  }catch(e){el.innerHTML=`<div class="empty" style="color:var(--rd)">${e.message}</div>`;}
+}
+
+async function loadBalChart(){
+  try{
+    const txs=await allTx();const now=new Date();
+    const months=[];for(let i=11;i>=0;i--){const d=new Date(now.getFullYear(),now.getMonth()-i,1);months.push({y:d.getFullYear(),m:d.getMonth()+1,lb:MUA[d.getMonth()].slice(0,3)});}
+    const inc=months.map(mo=>txs.filter(t=>(t.type==='income'||t.type==='inc_credit')&&tY(t)===mo.y&&tM(t)===mo.m).reduce((s,t)=>s+nu(t.amount),0));
+    const exp=months.map(mo=>txs.filter(t=>(t.type==='expense'||t.type==='exp_credit'||t.type==='invest')&&tY(t)===mo.y&&tM(t)===mo.m).reduce((s,t)=>s+Math.abs(nu(t.amount)),0));
+    const bal=inc.map((v,i)=>v-exp[i]);
+    if(chBal)chBal.destroy();
+    chBal=mkBar('cBal',months.map(m=>m.lb),[
+      {label:'Дохід',data:inc,backgroundColor:'rgba(46,160,67,0.2)',borderColor:'#2ea043',borderWidth:1.5,borderRadius:4},
+      {label:'Витрати',data:exp,backgroundColor:'rgba(229,62,62,0.2)',borderColor:'#e53e3e',borderWidth:1.5,borderRadius:4},
+      {label:'Баланс',data:bal,type:'line',borderColor:'#3182ce',backgroundColor:'transparent',borderWidth:2,pointRadius:3,tension:.3}
+    ]);
+  }catch(e){}
+}
+
+// JOURNAL 
+function initJournal(){
+  const today=td();
+  document.getElementById('qDate').value=today; document.getElementById('mDate').value=today;
+  qCats();
+  const fc=document.getElementById('fCat');
+  if(fc.options.length<=1){
+    [...CE,...CI,...CV,...CCR].filter((c,i,a)=>a.findIndex(x=>x.id===c.id)===i).forEach(c=>fc.innerHTML+=`<option value="${c.id}">${c.n}</option>`);
+  }
+  const now=new Date();
+  if(!document.getElementById('fMonth').value)document.getElementById('fMonth').value=ym(now.getFullYear(),now.getMonth());
+  loadTx();
+}
+function qCats(){
+  const t=document.getElementById('qType').value;
+  if(t==='expense') fSel('qCat',CE);
+  else if(t==='income') fSel('qCat',CI);
+  else if(t==='inc_credit'||t==='exp_credit') fSel('qCat',CCR);
+  else fSel('qCat',CV);
+}
+function mCats(){
+  const t=document.getElementById('mType').value;
+  if(t==='expense') fSel('mCat',CE);
+  else if(t==='income') fSel('mCat',CI);
+  else if(t==='inc_credit'||t==='exp_credit') fSel('mCat',CCR);
+  else fSel('mCat',CV);
+  mInfo();
+}
+function fSel(id,cats){document.getElementById(id).innerHTML=cats.map(c=>`<option value="${c.id}">${c.n}</option>`).join('');}
+
+async function mInfo(){
+  const t=document.getElementById('mType').value; const cat=document.getElementById('mCat').value; const b=document.getElementById('mIB');
+  const ac=INC_MAP[cat];
+  if(t==='income'&&ac){
+    const astBal=await getAstCalculated(); const bal=astBal[ac]||0;
+    b.style.display='block';b.innerHTML=`💡 Доступно у ${AN[ac]}: <strong style="color:var(--gd);">${f(bal)}</strong>`;
+  }else b.style.display='none';
+}
+
+async function qadd(){
+  const date=document.getElementById('qDate').value; const type=document.getElementById('qType').value; const cat=document.getElementById('qCat').value; const amount=parseFloat(document.getElementById('qAmt').value); const note=document.getElementById('qNote').value.trim();
+  if(!date||!cat||!amount||amount<=0)return toast('Заповніть дату, категорію та суму','fail');
+  const btn=event.target;btn.disabled=true;btn.textContent='Збереження...';
+  try{
+    if(type==='expense'||type==='exp_credit'||type==='invest'){
+      const curBal = await calcCurrentGlobalBalance();
+      if(amount > curBal){
+        toast('Операція перевищує поточний баланс!','fail');
+        btn.disabled=false;btn.textContent='Зберегти ↵';
+        return;
+      }
+    }
+    const ac=INC_MAP[cat];
+    if(type==='income'&&ac){const ok=await chkBal(ac,amount);if(!ok){btn.disabled=false;btn.textContent='Зберегти ↵';return;}}
+    await addTx({date,category_id:cat,amount:Math.abs(amount),note,type});
+    document.getElementById('qAmt').value='';document.getElementById('qNote').value='';
+    toast('Записано ✓');
+    await loadTx();
+    if(document.getElementById('pg-dash').classList.contains('on'))loadDash();
+  }catch(e){toast('Помилка: '+e.message,'fail');}
+  btn.disabled=false;btn.textContent='Зберегти ↵';
+}
+
+async function loadTx(){
+  const el=document.getElementById('txTbl');el.innerHTML=ldr();
+  const cat=document.getElementById('fCat')?.value; const type=document.getElementById('fType')?.value;
+  const month=document.getElementById('fMonth')?.value;
+  try{
+    const txs=await getTx({cat:cat||undefined,type:type||undefined,month:month||undefined});
+    const expT=txs.filter(t=>t.type==='expense'||t.type==='exp_credit').reduce((s,t)=>s+Math.abs(nu(t.amount)),0);
+    const incT=txs.filter(t=>t.type==='income'||t.type==='inc_credit').reduce((s,t)=>s+nu(t.amount),0);
+    const invT=txs.filter(t=>t.type==='invest').reduce((s,t)=>s+nu(t.amount),0);
+    let str=[];
+    if(expT)str.push(`Витрати: ${f(expT)}`);
+    if(incT)str.push(`Дохід/Кредит: ${f(incT)}`); if(invT)str.push(`Інвест: ${f(invT)}`);
+    document.getElementById('txTot').innerHTML=str.join(' | ');
+    if(!txs.length){el.innerHTML='<div class="empty">📭 Записів немає</div>';return;}
+    el.innerHTML=txHtml(txs,true);
+  }catch(e){el.innerHTML=`<div class="empty" style="color:var(--rd)">${e.message}</div>`;}
+}
+
+function txHtml(txs,showDel){
+  return `<table><thead><tr><th>Дата</th><th>Тип</th><th>Категорія</th><th>Сума</th><th>Коментар</th><th></th></tr></thead><tbody>
+    ${txs.map(t=>`<tr>
+      <td>${fd(t.date)}</td><td>${tbadge(t.type)}</td><td>${cn(t.category_id)}</td>
+      <td style="font-weight:800;color:${typeColor(t.type)};">${f(Math.abs(t.amount))}</td>
+      <td class="mu" style="white-space:normal;max-width:200px;">${esc(t.note||'')}</td>
+      <td><button class="btn bd bic bsm" onclick="rmTx('${t.id}','${t.type}','${t.category_id}',${t.amount})">🗑</button></td>
+    </tr>`).join('')}
+  </tbody></table>`;
+}
+
+function typeColor(t){return (t==='income'||t==='inc_credit')?'var(--ac)':t==='invest'?'var(--gd)':'var(--rd)';}
+
+async function rmTx(id,type,cat,amount){
+  if(!confirm('Видалити запис?'))return;
+  try{
+    await delTx(id);
+    toast('Видалено');
+    if(document.getElementById('pg-journal').classList.contains('on'))loadTx();
+    if(document.getElementById('pg-assets').classList.contains('on'))loadAssets();
+    if(document.getElementById('pg-dash').classList.contains('on'))loadDash();
+    if(document.getElementById('pg-week').classList.contains('on'))loadWeek();
+  }catch(e){toast('Помилка: '+e.message,'fail');}
+}
+
+function clrF(){
+  document.getElementById('fCat').value='';document.getElementById('fType').value='';
+  const now=new Date();document.getElementById('fMonth').value=ym(now.getFullYear(),now.getMonth());
+  loadTx();
+}
+
+function openM(){document.getElementById('mDate').value=td();mCats();document.getElementById('modal').classList.add('on');}
+function closeM(){document.getElementById('modal').classList.remove('on');}
+
+async function saveTx(){
+  const date=document.getElementById('mDate').value; const type=document.getElementById('mType').value;
+  const cat=document.getElementById('mCat').value; const amount=parseFloat(document.getElementById('mAmt').value); const note=document.getElementById('mNote').value.trim();
+  if(!date||!cat||!amount||amount<=0)return toast('Заповніть всі поля (сума > 0)','fail');
+  const btn=document.querySelector('#modal .bp');btn.disabled=true;btn.textContent='Збереження...';
+  try{
+    if(type==='expense'||type==='exp_credit'||type==='invest'){
+      const curBal = await calcCurrentGlobalBalance();
+      if(amount > curBal){
+        toast('Операція перевищує поточний баланс!','fail');
+        btn.disabled=false;btn.textContent='Зберегти ✓';
+        return;
+      }
+    }
+    const ac=INC_MAP[cat];
+    if(type==='income'&&ac){const ok=await chkBal(ac,amount);if(!ok){btn.disabled=false;btn.textContent='Зберегти ✓';return;}}
+    await addTx({date,category_id:cat,amount:Math.abs(amount),note,type});
+    closeM();
+    document.getElementById('mAmt').value='';document.getElementById('mNote').value='';
+    toast('Збережено ✓');
+    if(document.getElementById('pg-journal').classList.contains('on'))await loadTx();
+    if(document.getElementById('pg-week').classList.contains('on'))loadWeek();
+    if(document.getElementById('pg-assets').classList.contains('on'))loadAssets();
+    if(document.getElementById('pg-dash').classList.contains('on'))loadDash();
+  }catch(e){toast('Помилка: '+e.message,'fail');}
+  btn.disabled=false;btn.textContent='Зберегти ✓';
+}
+
+async function chkBal(cat,amount){
+  const astBal=await getAstCalculated(); const bal=astBal[cat]||0;
+  if(amount>bal){toast(`❌ Недостатньо! ${AN[cat]}: є ${f(bal)}`,'fail');return false;}
+  return true;
+}
+
+// BUDGET 
+function updBLbl(){document.getElementById('bLbl').textContent=MUA[bM]+' '+bY;}
+function bNav(d) {
+  const nm=bM+d;if(nm<0){bM=11;bY--;}else if(nm>11){bM=0;bY++;}else bM=nm;
+  updBLbl();loadBud();
+}
+
+async function loadBud(){
+  const el=document.getElementById('bTbl');el.innerHTML=ldr();
+  try{
+    const y=bY,m=bM+1; const moStr=`${y}-${p2(m)}`;
+    const[bud,txs]=await Promise.all([getBud(y,m),getTx({month:moStr})]);
+    globalBudgetCache = bud;
+    
+    const iF=txs.filter(t=>t.type==='income'||t.type==='inc_credit').reduce((s,t)=>s+nu(t.amount),0);
+    const iP=np(bud,'inc_plan') || 0;
+    let html=`<table><thead><tr><th>Категорія</th><th>План ₴</th><th>Дата платежу</th><th>Факт ₴</th><th>Різниця</th><th>%</th></tr></thead><tbody>`;
+    const getTargetDate = (catId) => {
+       const item = bud.find(b=>b.category_id===catId);
+       return item ? (item.payment_date || '') : '';
+    };
+    
+    let iDiffHtml = '—';
+    if(iP > 0 || iF > 0) {
+       const dInc = Math.abs(iF - iP);
+       iDiffHtml = f(dInc) + (iF >= iP ? ' ✓' : ' ↑');
+    }
+    
+    html+=`<tr><td>💰 Дохід / Кредит</td>
+      <td><input class="fi bfi" style="width:90px;" type="number" min="0" value="${iP>0?iP:''}" placeholder="0" onchange="saveBud(${y},${m},'inc_plan','plan',this.value)"></td>
+      <td><input class="fi" style="width:125px;" type="date" value="${getTargetDate('inc_plan')}" onchange="saveBud(${y},${m},'inc_plan','payment_date',this.value)"></td>
+      <td style="font-weight:800;color:var(--ac);">${iF>0?f(iF):'—'}</td>
+      <td style="font-weight:700;color:${iF>=iP&&iP>0?'var(--ac)':'var(--rd)'};">${iDiffHtml}</td>
+      <td>—</td></tr>`;
+    let tp=0,tf=0;
+    const combinedCats = [...CE, ...CV, ...CCR];
+    
+    for(const c of combinedCats){
+      const p = np(bud,c.id) || 0;
+      const isAsset = CV.some(x=>x.id===c.id);
+      const isCredit = CCR.some(x=>x.id===c.id);
+      
+      const fa = txs.filter(t=>t.category_id===c.id && (isAsset ? t.type==='invest' : isCredit ? t.type==='exp_credit' : t.type==='expense')).reduce((s,t)=>s+Math.abs(nu(t.amount)),0);
+      tp += p; tf += fa;
+      const ov = p > 0 && fa > p;
+      const diff = p - fa;
+      
+      const pct = p > 0 ? Math.round((fa/p)*100) : '';
+      
+      let diffHtml = '—';
+      if(p > 0 || fa > 0) {
+        diffHtml = f(Math.abs(diff)) + (diff >= 0 ? ' ✓' : ' ↑');
+      }
+      
+      html+=`<tr><td>${c.n}</td>
+        <td><input class="fi bfi" style="width:90px;" type="number" min="0" value="${p>0?p:''}" placeholder="0" onchange="saveBud(${y},${m},'${c.id}','plan',this.value)"></td>
+        <td><input class="fi" style="width:125px;" type="date" value="${getTargetDate(c.id)}" onchange="saveBud(${y},${m},'${c.id}','payment_date',this.value)"></td>
+        <td style="font-weight:800;color:${ov?'var(--rd)':'var(--tx)'};">${fa>0?f(fa):'—'}</td>
+        <td style="font-weight:700;color:${diff>=0?'var(--ac)':'var(--rd)'};">${diffHtml}</td>
+        <td>${pct!==''?`<span class="badge ${ov?'br':'bb'}">${pct}%</span>`:'—'}</td></tr>`;
+    }
+    
+    let tDiffHtml = '';
+    if(tp > 0 || tf > 0) {
+      tDiffHtml = f(Math.abs(tp - tf)) + (tp - tf >= 0 ? ' ✓' : ' ↑');
+    }
+    
+    html+=`</tbody><tfoot><tr class="tr"><td>РАЗОМ плани</td><td>${f(tp)}</td><td>—</td><td style="color:${tf>tp&&tp>0?'var(--rd)':'var(--tx)'};">${f(tf)}</td><td style="color:${tp-tf>=0?'var(--ac)':'var(--rd)'};">${tDiffHtml}</td><td></td></tr></tfoot></table>`;
+    el.innerHTML=html;
+  }catch(e){el.innerHTML=`<div class="empty" style="color:var(--rd)">${e.message}</div>`;}
+}
+
+async function saveBud(y,m,catId,field,val){
+  try{
+    const ex = globalBudgetCache.find(b => b.category_id === catId) || {};
+    let targetPlan = ex.plan !== undefined ? nu(ex.plan) : 0;
+    let targetDate = ex.payment_date !== undefined ? ex.payment_date : null;
+    if (field === 'plan') {
+      targetPlan = val === '' ? 0 : nu(val);
+    } else if (field === 'payment_date') {
+      targetDate = val || null;
+    }
+    
+    let payload = {
+      year: y,
+      month: m,
+      category_id: catId,
+      plan: targetPlan,
+      payment_date: targetDate,
+      fact: ex.fact !== undefined ? nu(ex.fact) : 0
+    };
+    
+    if (ex.id) payload.id = ex.id;
+    await upsertBud(payload);
+    const cacheIdx = globalBudgetCache.findIndex(b => b.category_id === catId);
+    if (cacheIdx !== -1) {
+      globalBudgetCache[cacheIdx].plan = targetPlan;
+      globalBudgetCache[cacheIdx].payment_date = targetDate;
+    } else {
+      globalBudgetCache.push(payload);
+    }
+    sync(true);
+  }catch(e){toast('Помилка збереження','fail');}
+}
+
+// WEEK 
+function wkDays(off=0){
+  const now=new Date();const dow=now.getDay()||7;
+  const mon=new Date(now);mon.setDate(now.getDate()-dow+1+off*7);
+  return Array.from({length:7},(_,i)=>{const d=new Date(mon);d.setDate(mon.getDate()+i);return d;});
+}
+function updWLbl(){const d=wkDays(wOff);document.getElementById('wLbl').textContent=`${p2(d[0].getDate())}.${p2(d[0].getMonth()+1)} – ${p2(d[6].getDate())}.${p2(d[6].getMonth()+1)}`;}
+function wNav(d){wOff+=d;wDay=null;updWLbl();loadWeek();}
+function togWP(){wpOpen=!wpOpen;document.getElementById('wPlan').style.display=wpOpen?'block':'none';}
+function selDay(ds) { wDay = wDay === ds ? null : ds; loadWeek(); }
+
+let _wTxs=[],_wBud=[];
+async function loadWeek(){
+  updWLbl();
+  const days=wkDays(wOff);
+  const from=days[0].toISOString().slice(0,10),to=days[6].toISOString().slice(0,10);
+  const wY=days[0].getFullYear(),wMo=days[0].getMonth()+1;
+  [_wTxs,_wBud]=await Promise.all([getTx({from,to}),getBud(wY,wMo)]);
+  const today=td();
+  document.getElementById('wGrid').innerHTML=days.map((d,i)=>{
+    const ds=d.toISOString().slice(0,10);
+    const dayF=_wTxs.filter(t=>t.date===ds && (t.type==='expense'||t.type==='exp_credit'||t.type==='invest')).reduce((s,t)=>s+Math.abs(nu(t.amount)),0);
+    return `<div class="wd${ds===today?' today':''}${wDay===ds?' sel':''}" onclick="selDay('${ds}')">
+      <div class="wdn">${DUA[i]}</div><div class="wdd">${d.getDate()}</div>
+      ${dayF?`<div class="wdf">${f(dayF)}</div>`:'<div style="font-size:10px;color:var(--bd);">—</div>'}
+    </div>`;
+  }).join('');
+  renderWeekList();
+}
+
+function renderWeekList(){
+  const days=wkDays(wOff);
+  const filtered=wDay?_wTxs.filter(t=>t.date===wDay):_wTxs;
+  const totF=filtered.filter(t=>t.type==='expense'||t.type==='exp_credit'||t.type==='invest').reduce((s,t)=>s+Math.abs(nu(t.amount)),0);
+  
+  let totPlan = 0;
+  if (wDay) {
+    _wBud.forEach(b => {
+      if (b.category_id !== 'inc_plan' && b.payment_date === wDay) totPlan += nu(b.plan);
+    });
+  } else {
+    totPlan = _wBud.filter(b=>b.category_id!=='inc_plan').reduce((s,b)=>s+nu(b.plan)/4.33,0);
+  }
+
+  let planHtml = `<div style="font-weight:800;margin-bottom:12px;">${wDay?`📅 ${fd(wDay)} — `:''} Факт витрат: <span style="color:${totF>totPlan&&totPlan?'var(--rd)':'var(--ac)'};">${f(totF)}</span> / План: ${f(totPlan)}</div>`;
+  
+  const combinedCats = [...CE, ...CV, ...CCR];
+  let catsHtml = '';
+  if (wDay) {
+     catsHtml = combinedCats.map(c=>{
+        const mp=np(_wBud,c.id) || 0;
+        const budRow = _wBud.find(b=>b.category_id===c.id);
+        const isAsset = CV.some(x=>x.id===c.id);
+        const isCredit = CCR.some(x=>x.id===c.id);
+        
+        const wp = (budRow && budRow.payment_date === wDay) ? mp : 0;
+        const cf = filtered.filter(t=>t.category_id===c.id && (isAsset?t.type==='invest':isCredit?t.type==='exp_credit':t.type==='expense')).reduce((s,t)=>s+Math.abs(nu(t.amount)),0);
+       
+        if (wp === 0 && cf === 0) return '';
+        return `<div style="display:flex;justify-content:space-between;padding:4px 0;border-bottom:1px solid var(--bd);"><span>${c.n}</span><span>план: <span style="color:var(--mu)">${f(wp)}</span> / <strong style="color:${cf>wp&&wp?'var(--rd)':'var(--ac)'};">${f(cf)}</strong></span></div>`;
+     }).join('');
+  } else {
+     catsHtml = combinedCats.map(c=>{
+        const mp=np(_wBud,c.id) || 0;
+        const isAsset = CV.some(x=>x.id===c.id);
+        const isCredit = CCR.some(x=>x.id===c.id);
+        
+        const cf = filtered.filter(t=>t.category_id===c.id && (isAsset?t.type==='invest':isCredit?t.type==='exp_credit':t.type==='expense')).reduce((s,t)=>s+Math.abs(nu(t.amount)),0);
+        const wp = Math.round(mp/4.33);
+        
+        if (wp === 0 && cf === 0) return '';
+ 
+        return `<div style="display:flex;justify-content:space-between;padding:4px 0;border-bottom:1px solid var(--bd);"><span>${c.n}</span><span>план: <span style="color:var(--mu)">${f(wp)}</span> / <strong style="color:${cf>wp&&wp?'var(--rd)':'var(--ac)'};">${f(cf)}</strong></span></div>`;
+     }).join('');
+  }
+
+  document.getElementById('wPlan').innerHTML= planHtml + (catsHtml || '<div class="empty" style="padding:10px;">Планів та витрат немає</div>');
+
+  const listEl=document.getElementById('wList');
+  let html='';
+  if(wDay) html+=`<div style="font-size:12px;color:var(--mu);margin-bottom:12px;font-weight:700;">📅 Огляд дня: ${fd(wDay)} <button class="btn bs bsm" style="margin-left:8px;" onclick="wDay=null;loadWeek()">✕ Повернутись</button></div>`;
+
+  const activeCategories = wDay 
+    ? [...new Set([...filtered.filter(t=>t.type==='expense'||t.type==='exp_credit'||t.type==='invest').map(t=>t.category_id), ..._wBud.filter(b=>b.payment_date===wDay).map(b=>b.category_id)])]
+    : [...new Set([...filtered.filter(t=>t.type==='expense'||t.type==='exp_credit'||t.type==='invest').map(t=>t.category_id), ..._wBud.filter(b=>b.category_id!=='inc_plan').map(b=>b.category_id)])];
+
+  html+=`<table><thead><tr><th>Категорія</th><th>План ₴</th><th>Факт ₴</th></tr></thead><tbody>`;
+  html+=`<tr class="tr"><td>📊 ВСЬОГО</td><td>${f(totPlan)}</td><td style="color:${totF>totPlan&&totPlan?'var(--rd)':'var(--ac)'};">${f(totF)}</td></tr>`;
+  activeCategories.forEach(cid => {
+    const c=combinedCats.find(x=>x.id===cid); if(!c) return;
+    const mp=np(_wBud,cid) || 0;
+    const budRow = _wBud.find(b=>b.category_id===cid);
+    const isAsset = CV.some(x=>x.id===cid);
+    const isCredit = CCR.some(x=>x.id===cid);
+    
+    let wp = wDay ? ((budRow && budRow.payment_date === wDay)?mp:0) : Math.round(mp/4.33);
+    const cf=filtered.filter(t=>t.category_id===cid && (isAsset?t.type==='invest':isCredit?t.type==='exp_credit':t.type==='expense')).reduce((s,t)=>s+Math.abs(nu(t.amount)),0);
+    if(wp===0 && cf===0) return;
+    html+=`<tr><td>${c.n}</td><td>${f(wp)}</td><td style="font-weight:800;color:${wp&&cf>wp?'var(--rd)':'var(--tx)'};">${f(cf)}</td></tr>`;
+  });
+  html+=`</tbody></table>`;
+  listEl.innerHTML=html;
+}
+
+// ASSETS 
+async function loadAssets(){
+  try {
+    const fM=document.getElementById('aFM')?.value;
+    const[astBal,txAll]=await Promise.all([getAstCalculated(),allTx()]);
+    const usd=astBal.usd||0, eur=astBal.eur||0, ovdp=astBal.ovdp||0, dep=astBal.deposit||0, credit=astBal.credit||0;
+    const totOwn = usd+eur+ovdp+dep;
+    const netAssets = totOwn - credit;
+    
+    document.getElementById('aCards').innerHTML=`
+      <div class="card o"><div class="ci">💎</div><div class="cl">Всього активи</div><div class="cv o">${f(totOwn)}</div></div>
+      <div class="card p"><div class="ci">⚖️</div><div class="cl">Чистий капітал</div><div class="cv p">${f(netAssets)}</div></div>
+      <div class="card g"><div class="ci">💵</div><div class="cl">Долар USD (в ₴)</div><div class="cv g">${f(usd)}</div></div>
+      <div class="card b"><div class="ci">💶</div><div class="cl">Євро EUR (в ₴)</div><div class="cv b">${f(eur)}</div></div>
+      <div class="card g"><div class="ci">📄</div><div class="cl">ОВДП Portfolio</div><div class="cv g">${f(ovdp)}</div></div>
+      <div class="card b"><div class="ci">🏛</div><div class="cl">Депозити</div><div class="cv b">${f(dep)}</div></div>`;
+      
+    const rBlock=(elId,catKeys,label,actualCurrentBalance,isCreditBlock=false)=>{
+      let txs=txAll.filter(t=>{
+        if (isCreditBlock) return t.type==='inc_credit' || t.type==='exp_credit';
+        const ic=INV_MAP[t.category_id]; const ac=INC_MAP[t.category_id];
+        return (catKeys.includes(ic)&&t.type==='invest')||(catKeys.includes(ac)&&t.type==='income');
+      });
+      if(fM){
+         const[fy,fm]=fM.split('-');
+         txs=txs.filter(t=>{
+            const d=new Date(t.date+'T00:00:00');
+            return d.getFullYear()===+fy&&d.getMonth()+1===+fm;
+         });
+      }
+      const el=document.getElementById(elId);
+      let h=`<div style="padding:12px 16px;border-bottom:1px solid var(--bd);display:flex;justify-content:space-between;background:var(--s2);">
+        <span style="font-weight:800;">${label}</span>
+        <span style="font-weight:800;color:${isCreditBlock?'var(--rd)':'var(--gd)'};font-size:15px;">${f(actualCurrentBalance)}</span>
+      </div>`;
+      if(!txs.length) h+=`<div class="empty">📭 Немає операцій за період.</div>`;
+      else{
+        h+=`<div class="alog" style="padding:10px 16px;">`;
+        txs.forEach(t=>{
+          const isAdd=t.type==='invest' || t.type==='inc_credit';
+          const sign = isAdd ? '+' : '-';
+          const color = (t.type==='invest'||t.type==='exp_credit') ? 'var(--ac)' : 'var(--rd)';
+          h+=`<div class="alr"><span style="color:var(--mu);font-weight:600;">${fd(t.date)} · <span style="color:var(--tx)">${cn(t.category_id)}</span> ${t.note?'('+t.note+')':''}</span><span style="font-weight:800;color:${color};">${sign}${f(Math.abs(t.amount))}</span></div>`;
+        });
+        h+='</div>';
+      }
+      el.innerHTML=h;
+    };
+    rBlock('aUSD',['usd','eur'],'💵 Долар & 💶 Євро Активи', usd+eur);
+    rBlock('aOVDP',['ovdp'],'📄 ОВДП Борд', ovdp);
+    
+    const elDep = document.getElementById('aDep');
+    elDep.innerHTML = `<div id="sub_dep"></div><div id="sub_credit" style="border-top:1px solid var(--bd); margin-top:10px;"></div>`;
+    rBlock('sub_dep',['deposit'],'🏛 Депозитні рахунки', dep);
+    rBlock('sub_credit',[],'💳 Кредитна лінія / Борги', credit, true);
+    if(chAst)chAst.destroy();
+    if(netAssets>0 || credit>0) {
+      chAst=new Chart(document.getElementById('cAst'),{type:'doughnut',data:{labels:['Власні кошти','Залучений кредит'],datasets:[{data:[Math.max(0,netAssets),credit],backgroundColor:['rgba(46,160,67,0.2)','rgba(229,62,62,0.2)'],borderColor:['#2ea043','#e53e3e'],borderWidth:2}]},options:{plugins:{legend:{labels:{color:'#718096',font:{size:11,weight:'600'}}}},responsive:true,maintainAspectRatio:false}});
+    }
+  }catch(e){console.error(e);}
+}
+
+// ANALYTICS 
+async function loadAnalytics(){
+  try{
+    const[txsAll,astBal]=await Promise.all([allTx(),getAstCalculated()]);
+    const now=new Date(); let txs=txsAll;
+    if(anPer>0){const from=new Date(now.getFullYear(),now.getMonth()-anPer+1,1);txs=txsAll.filter(t=>new Date(t.date)>=from);}
+    
+    const inc=txs.filter(t=>t.type==='income'||t.type==='inc_credit').reduce((s,t)=>s+nu(t.amount),0);
+    const exp=txs.filter(t=>t.type==='expense'||t.type==='exp_credit').reduce((s,t)=>s+nu(t.amount),0);
+    const inv=sm(txs,'invest');
+    const bal=inc-exp-inv;
+    const totOwn = astBal.usd + astBal.eur + astBal.ovdp + astBal.deposit;
+    
+    document.getElementById('anCards').innerHTML=`
+      <div class="card g"><div class="ci">💵</div><div class="cl">Надходження (Дохід+Кредит)</div><div class="cv g">${f(inc)}</div></div>
+      <div class="card r"><div class="ci">📤</div><div class="cl">Витрати (Свої+Погашення)</div><div class="cv r">${f(exp)}</div></div>
+      <div class="card o"><div class="ci">🏦</div><div class="cl">Інвестовано за період</div><div class="cv o">${f(inv)}</div></div>
+      <div class="card ${bal>=0?'g':'r'}"><div class="ci">⚖️</div><div class="cl">Чисте Сальдо періоду</div><div class="cv ${bal>=0?'g':'r'}">${f(bal)}</div></div>`;
+      
+    document.getElementById('anAst').innerHTML=`<div class="cards" style="margin-bottom:0;">
+      <div class="card o"><div class="cl">💵 Доларів в ₴</div><div class="cv o">${f(astBal.usd)}</div></div>
+      <div class="card b"><div class="cl">💶 Євро в ₴</div><div class="cv b">${f(astBal.eur)}</div></div>
+      <div class="card g"><div class="cl">📄 ОВДП активи</div><div class="cv g">${f(astBal.ovdp)}</div></div>
+      <div class="card"><div class="cl">🏛 Депозити</div><div class="cv b">${f(astBal.deposit)}</div></div>
+      <div class="card p" style="grid-column: 1 / -1;"><div class="cl">💳 Загальний Кредитний Борг</div><div class="cv p">${f(astBal.credit)}</div></div>
+    </div>`;
+    
+    const months=[];
+    if(anPer>0){for(let i=anPer-1;i>=0;i--){const d=new Date(now.getFullYear(),now.getMonth()-i,1);months.push({y:d.getFullYear(),m:d.getMonth()+1,lb:MUA[d.getMonth()].slice(0,3)});}}
+    else if(txsAll.length){let d=new Date(new Date(txsAll[0].date).getFullYear(),new Date(txsAll[0].date).getMonth(),1);while(d<=now){months.push({y:d.getFullYear(),m:d.getMonth()+1,lb:MUA[d.getMonth()].slice(0,3)+' '+String(d.getFullYear()).slice(2)});d=new Date(d.getFullYear(),d.getMonth()+1,1);}}
+    
+    const incM=months.map(mo=>txsAll.filter(t=>(t.type==='income'||t.type==='inc_credit')&&tY(t)===mo.y&&tM(t)===mo.m).reduce((s,t)=>s+nu(t.amount),0));
+    const expM=months.map(mo=>txsAll.filter(t=>(t.type==='expense'||t.type==='exp_credit'||t.type==='invest')&&tY(t)===mo.y&&tM(t)===mo.m).reduce((s,t)=>s+Math.abs(nu(t.amount)),0));
+    
+    if(chIE)chIE.destroy();
+    chIE=mkBar('cIE',months.map(m=>m.lb),[
+      {label:'Дохід',data:incM,backgroundColor:'rgba(46,160,67,0.2)',borderColor:'#2ea043',borderWidth:1.5,borderRadius:4},
+      {label:'Витрати',data:expM,backgroundColor:'rgba(229,62,62,0.2)',borderColor:'#e53e3e',borderWidth:1.5,borderRadius:4}
+    ]);
+    const catExp=CE.map(c=>({n:c.n,v:txs.filter(t=>t.category_id===c.id&&t.type==='expense').reduce((s,t)=>s+Math.abs(nu(t.amount)),0)})).filter(c=>c.v>0).sort((a,b)=>b.v-a.v);
+    if(chPie)chPie.destroy();
+    if(catExp.length)chPie=new Chart(document.getElementById('cPie'),{type:'doughnut',data:{labels:catExp.map(c=>c.n),datasets:[{data:catExp.map(c=>c.v),backgroundColor:['rgba(46,160,67,0.2)','rgba(49,130,206,0.2)','rgba(229,62,62,0.2)','rgba(214,158,46,0.2)','rgba(128,90,213,0.2)'],borderColor:['#2ea043','#3182ce','#e53e3e','#d69e2e','#805ad5'],borderWidth:1.5}]},options:{plugins:{legend:{labels:{color:'#718096',font:{size:11,weight:'600'}}}},responsive:true,maintainAspectRatio:false}});
+    document.getElementById('anTop').innerHTML=catExp.slice(0,8).map(c=>{const pct=exp?Math.round((c.v/exp)*100):0;return`<div style="margin-bottom:12px;"><div class="split"><span style="font-size:13px;font-weight:700;">${c.n}</span><span style="font-weight:800;">${f(c.v)} <span style="color:var(--mu);font-weight:600;">(${pct}%)</span></span></div><div class="pb mt8"><div class="pf" style="width:${pct}%;background:var(--bl);"></div></div></div>`;}).join('')||'<div class="empty">Немає даних</div>';
+  }catch(e){console.error(e);}
+}
+function setPer(p,btn){anPer=p;document.querySelectorAll('#anTabs .ptab').forEach(b=>b.classList.remove('on'));btn.classList.add('on');loadAnalytics();}
+
+// UTILS 
+function esc(v){return String(v??'').replace(/[&<>\"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','\"':'&quot;',"'":'&#39;'}[ch]));}
+function f(n){return Number(n||0).toLocaleString('uk-UA',{minimumFractionDigits:0,maximumFractionDigits:0})+' ₴';}
+function fd(s){if(!s)return'';const d=new Date(s+'T00:00:00');return`${p2(d.getDate())}.${p2(d.getMonth()+1)}.${d.getFullYear()}`;}
+function td(){return new Date().toISOString().slice(0,10);}
+function ym(y,m){return`${y}-${p2(m+1)}`;}
+function p2(n){return String(n).padStart(2,'0');}
+function nu(v){return Number(v||0);}
+function sm(arr,type){return arr.filter(t=>t.type===type).reduce((s,t)=>s+Math.abs(nu(t.amount)),0);}
+function np(bud,catId){return nu(bud.find(b=>b.category_id===catId)?.plan);}
+function tY(t){return new Date(t.date+'T00:00:00').getFullYear();}
+function tM(t){return new Date(t.date+'T00:00:00').getMonth()+1;}
+function ldr(){return '<div class="ldr"><div class="spin"></div> Завантаження...</div>';}
+function cn(id){return[...CE,...CI,...CV,...CCR].find(c=>c.id===id)?.n||id;}
+function tbadge(t){const m={expense:'br',income:'bg',invest:'bo',inc_credit:'bp',exp_credit:'br'};const l={expense:'Витрата',income:'Дохід',invest:'Інвестиції',inc_credit:'Кредит',exp_credit:'Погашення'};return`<span class="badge ${m[t]||'bb'}">${l[t]||t}</span>`;}
+function mkBar(id,labels,datasets){
+  const el=document.getElementById(id);if(!el)return null;
+  return new Chart(el,{type:'bar',data:{labels,datasets},options:{plugins:{legend:{labels:{color:'#718096',font:{size:11,weight:'600'}}}},scales:{x:{ticks:{color:'#718096',font:{size:10,weight:'600'}},grid:{color:'#e2e8f0'}},y:{ticks:{color:'#718096',font:{size:10,weight:'600'}},grid:{color:'#e2e8f0'}}},responsive:true,maintainAspectRatio:false}});
+}
+function toast(msg,type='ok'){const el=document.getElementById('toast');el.textContent=msg;el.className=`toast ${type} on`;setTimeout(()=>el.classList.remove('on'),3000);}
+
+// AUTH + INIT
+function authMsg(message, isError=true){
+  const el=document.getElementById('authMessage');
+  if(el){el.textContent=message||'';el.style.color=isError?'var(--rd)':'var(--ac)';}
+}
+async function enterApp(session){
+  accessToken=session.access_token;
+  currentUser=session.user;
+  document.getElementById('userEmail').textContent=currentUser.email||'';
+  const {data:membership,error}=await sbClient.from('household_members').select('household_id,role').eq('user_id',currentUser.id).limit(1).maybeSingle();
+  if(error) throw error;
+  if(!membership) throw new Error('Для цього користувача ще не створено сімейний доступ.');
+  householdId=membership.household_id;
+  document.getElementById('authGate').style.display='none';
+  document.getElementById('appShell').style.display='block';
+  updDLbl();updBLbl();updWLbl();
+  await loadDash();
+}
+async function signOut(){
+  await sbClient.auth.signOut();
+  accessToken=null;currentUser=null;householdId=null;
+  document.getElementById('appShell').style.display='none';
+  document.getElementById('authGate').style.display='flex';
+}
+sbClient.auth.onAuthStateChange((event, session)=>{
+  if(session?.access_token) accessToken=session.access_token;
+  if(event==='SIGNED_OUT'){accessToken=null;currentUser=null;householdId=null;}
+});
+document.addEventListener('DOMContentLoaded',async()=>{
+  applyAppearance();
+  document.getElementById('styleOptions')?.addEventListener('click',e=>{const option=e.target.closest('[data-style-choice]');if(option){e.preventDefault();e.stopPropagation();setAppearanceStyle(option.dataset.styleChoice);}});
+  document.getElementById('loginForm').addEventListener('submit',async e=>{
+    e.preventDefault();
+    const btn=document.getElementById('loginBtn');btn.disabled=true;btn.textContent='Вхід...';authMsg('');
+    try{
+      const {data,error}=await sbClient.auth.signInWithPassword({
+        email:document.getElementById('loginEmail').value.trim(),
+        password:document.getElementById('loginPassword').value
+      });
+      if(error) throw error;
+      await enterApp(data.session);
+    }catch(err){authMsg(err.message||'Не вдалося увійти.');}
+    finally{btn.disabled=false;btn.textContent='Увійти';}
+  });
+  document.getElementById('resetBtn').addEventListener('click',async()=>{
+    const email=document.getElementById('loginEmail').value.trim();
+    if(!email){authMsg('Спочатку введіть email.',true);return;}
+    const {error}=await sbClient.auth.resetPasswordForEmail(email,{redirectTo:location.href});
+    authMsg(error?error.message:'Якщо адреса зареєстрована, на неї надійде лист для зміни пароля.',!!error);
+  });
+  const {data:{session}}=await sbClient.auth.getSession();
+  if(session){try{await enterApp(session);}catch(err){authMsg(err.message||'Помилка доступу.');await sbClient.auth.signOut();}}
+  document.getElementById('qAmt').addEventListener('keydown',e=>{if(e.key==='Enter')qadd();});
+});
+</script>
+</body>
+</html>
